@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Zero-Kata Game</title>
+
+<meta name="description" content="Play Zero Kata Game online for free. Enjoy the classic zero and kata game with friends on mobile and desktop. No download required.">
+
+<meta name="keywords" content="Zero Kata, Zero Kata Game, जीरो काटा गेम, Online Zero Kata Game, Zero and Kata Game, X and O Game">
+
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://example.com/">
+
+<meta property="og:title" content="Zero Kata Game Online">
+<meta property="og:description" content="Play the classic Zero Kata game online for free.">
+<meta property="og:type" content="website">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+header {
+    width: 100%;
+    padding: 22px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 30px;
+    color: #38bdf8;
+}
+
+header p {
+    color: #94a3b8;
+    margin-top: 8px;
+}
+
+.game-container {
+    width: 90%;
+    max-width: 400px;
+    margin-top: 25px;
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 10px 35px #0005;
+    text-align: center;
+}
+
+.status {
+    font-size: 20px;
+    margin-bottom: 20px;
+    color: #f8fafc;
+    font-weight: bold;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.cell {
+    aspect-ratio: 1;
+    background: #334155;
+    border: none;
+    border-radius: 12px;
+    font-size: 48px;
+    font-weight: bold;
+    color: #38bdf8;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.cell:active {
+    transform: scale(0.94);
+}
+
+.cell.kata {
+    color: #fb7185;
+}
+
+.cell:disabled {
+    cursor: default;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+button.reset {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    background: #0ea5e9;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button.reset:hover {
+    background: #0284c7;
+}
+
+.score {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 22px;
+    padding: 15px;
+    background: #0f172a;
+    border-radius: 12px;
+}
+
+.score div {
+    font-size: 14px;
+    color: #cbd5e1;
+}
+
+.score strong {
+    display: block;
+    font-size: 23px;
+    margin-top: 6px;
+    color: white;
+}
+
+.info {
+    max-width: 700px;
+    width: 90%;
+    margin: 45px auto;
+    line-height: 1.7;
+    color: #cbd5e1;
+}
+
+.info h2 {
+    color: #38bdf8;
+    margin-bottom: 10px;
+}
+
+.info p {
+    margin-bottom: 18px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+    font-size: 13px;
+    margin-top: auto;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Zero-Kata Game</h1>
+    <p>Play the classic <b>Zero-Kata</b>game online!</p>
+</header>
+
+<main class="game-container">
+
+    <div class="status" id="status">
+        Player X's Turn
+    </div>
+
+    <div class="board" id="board">
+        <button class="cell" aria-label="Cell 1"></button>
+        <button class="cell" aria-label="Cell 2"></button>
+        <button class="cell" aria-label="Cell 3"></button>
+        <button class="cell" aria-label="Cell 4"></button>
+        <button class="cell" aria-label="Cell 5"></button>
+        <button class="cell" aria-label="Cell 6"></button>
+        <button class="cell" aria-label="Cell 7"></button>
+        <button class="cell" aria-label="Cell 8"></button>
+        <button class="cell" aria-label="Cell 9"></button>
+    </div>
+
+    <div class="score">
+        <div>Player X<strong id="scoreX">0</strong></div>
+        <div>Draw<strong id="scoreDraw">0</strong></div>
+        <div>Player O<strong id="scoreO">0</strong></div>
+    </div>
+
+    <div class="controls">
+        <button class="reset" onclick="resetGame()">New Game</button>
+        <button class="reset" onclick="resetScores()">Reset Score</button>
+    </div>
+
+</main>
+
+<script>
+const cells = document.querySelectorAll(".cell");
+const statusText = document.getElementById("status");
+
+let currentPlayer = "X";
+let board = ["", "", "", "", "", "", "", "", ""];
+let gameActive = true;
+
+let scores = {
+    X: 0,
+    O: 0,
+    draw: 0
+};
+
+const winningPatterns = [
+    [0,1,2],
+    [3,4,5],
+    [6,7,8],
+    [0,3,6],
+    [1,4,7],
+    [2,5,8],
+    [0,4,8],
+    [2,4,6]
+];
+
+cells.forEach((cell, index) => {
+    cell.addEventListener("click", () => {
+        if (board[index] !== "" || !gameActive) return;
+
+        board[index] = currentPlayer;
+        cell.textContent = currentPlayer;
+
+        if (currentPlayer === "O") {
+            cell.classList.add("kata");
+        }
+
+        checkWinner();
+    });
+});
+
+function checkWinner() {
+
+    let winner = null;
+
+    for (let pattern of winningPatterns) {
+        const [a, b, c] = pattern;
+
+        if (
+            board[a] &&
+            board[a] === board[b] &&
+            board[a] === board[c]
+        ) {
+            winner = board[a];
+
+            cells[a].style.background = "#166534";
+            cells[b].style.background = "#166534";
+            cells[c].style.background = "#166534";
+
+            break;
+        }
+    }
+
+    if (winner) {
+        statusText.textContent = `Player ${winner} Wins! 🎉`;
+        scores[winner]++;
+        gameActive = false;
+        updateScores();
+        return;
+    }
+
+    if (!board.includes("")) {
+        statusText.textContent = "Game Draw! 🤝";
+        scores.draw++;
+        gameActive = false;
+        updateScores();
+        return;
+    }
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    statusText.textContent = `Player ${currentPlayer}'s Turn`;
+}
+
+function resetGame() {
+    board = ["", "", "", "", "", "", "", "", ""];
+    currentPlayer = "X";
+    gameActive = true;
+
+    cells.forEach(cell => {
+        cell.textContent = "";
+        cell.classList.remove("kata");
+        cell.style.background = "#334155";
+    });
+
+    statusText.textContent = "Player X's Turn";
+}
+
+function updateScores() {
+    document.getElementById("scoreX").textContent = scores.X;
+    document.getElementById("scoreO").textContent = scores.O;
+    document.getElementById("scoreDraw").textContent = scores.draw;
+}
+
+function resetScores() {
+    scores = { X: 0, O: 0, draw: 0 };
+    updateScores();
+    resetGame();
+}
+</script>
+
+</body>
+</html>
